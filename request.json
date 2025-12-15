@@ -1,0 +1,78 @@
+{
+    "USER_PROFILES": {
+        "1": {
+            "user_id": 1,
+            "my_nick_name": "여행가A",
+            "my_gender": "여성",
+            "my_birth": "1993-05-15",
+            "my_residential_area": "서울",
+            "my_other_note": "금연, 음주 가능",
+            "my_wakeup_type": "아침형",
+            "my_preference_keywords": "자연과 힐링, 미술관",
+            "my_duration_type": "2박",
+            "my_region": "제주",
+            "my_schedule_intensity": "느긋하게",
+            "my_travel_personnel": 2,
+            "my_accompaniment_type": "친구",
+            "my_mbti_type": "ENFP",
+            "my_food_preference": "한식",
+            "is_verified": true
+        },
+        "2": {
+            "user_id": 2,
+            "my_nick_name": "탐험가B",
+            "my_gender": "남성",
+            "my_birth": "1990-10-20",
+            "my_residential_area": "경기",
+            "my_other_note": "흡연 가능, 금주",
+            "my_wakeup_type": "저녁형",
+            "my_preference_keywords": "액티비티, 맛집 탐방",
+            "my_duration_type": "3박 이상",
+            "my_region": "강원",
+            "my_schedule_intensity": "빡빡하게",
+            "my_travel_personnel": 3,
+            "my_accompaniment_type": "가족",
+            "my_mbti_type": "ISTP",
+            "my_food_preference": "양식, 중식",
+            "is_verified": true
+        },
+        "3": {
+            "user_id": 3,
+            "my_nick_name": "일상공유C",
+            "my_gender": "여성",
+            "my_birth": "1980-01-01",
+            "my_residential_area": "부산",
+            "my_other_note": "금연, 금주",
+            "my_wakeup_type": "유연함",
+            "my_preference_keywords": "힐링, 조용한 휴식",
+            "my_duration_type": "당일",
+            "my_region": "경남",
+            "my_schedule_intensity": "매우 느긋하게",
+            "my_travel_personnel": 1,
+            "my_accompaniment_type": "나홀로",
+            "my_mbti_type": "ISFJ",
+            "my_food_preference": "기타 (채식)",
+            "is_verified": true
+        }
+    },
+    "COMPANION_PREFERENCES": {
+        "1": {
+            "user_id": 1,
+            "preferred_gender": "남성",
+            "preferred_age": 30,
+            "preferred_region": "지역 무관"
+        },
+        "2": {
+            "user_id": 2,
+            "preferred_gender": "여성",
+            "preferred_age": 20,
+            "preferred_region": "서울"
+        },
+        "3": {
+            "user_id": 3,
+            "preferred_gender": "무관",
+            "preferred_age": 30,
+            "preferred_region": "부산, 경남"
+        }
+    }
+}

@@ -1,0 +1,6 @@
+Flask
+python-dotenv       # .env 파일에서 환경 변수를 로드하기 위해 사용
+google-genai        # Google Gemini API와 통신하기 위한 공식 라이브러리
+SQLAlchemy          # PostgreSQL DB 연동을 위한 ORM (Java의 JPA와 유사)
+psycopg2-binary     # PostgreSQL 데이터베이스 드라이버 (SQLAlchemy가 사용함)
+pandas
