@@ -1,0 +1,293 @@
+// Prisma Schema for KorailTalk Travel & Pass Backend (PostgreSQL + prisma-client-py)
+
+generator client {
+  provider             = "prisma-client-py"
+  interface            = "asyncio"
+  recursive_type_depth = 5
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==========================================
+// 1. User, Verification & Travel Profile
+// ==========================================
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  isVerified   Boolean   @default(false)
+  verifiedAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  profile      TravelProfile?
+  tickets      Ticket[]
+  benefitClaims UserBenefitClaim[]
+  matePosts    MatePost[]
+  mateMatches  MateMatch[]
+  chatRoomsA   ChatRoom[]        @relation("ChatUserA")
+  chatRoomsB   ChatRoom[]        @relation("ChatUserB")
+  messages     ChatMessage[]
+}
+
+model TravelProfile {
+  id         String   @id @default(cuid())
+  userId     String   @unique
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  name       String
+  nickname   String
+  gender     String   // "M" | "F"
+  birth      String   // "YYYY-MM-DD"
+  region     String   // e.g. "서울"
+  intro      String   @db.VarChar(150)
+  mbti       String   // e.g. "ENFP"
+  wakeUp     String   // "morning" | "night" | "flex"
+  food       String[] // e.g. ["한식", "양식"]
+  etc        String[] // e.g. ["금연", "금주"]
+  avatarSeed String   @default("K")
+
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+// ==========================================
+// 2. Stations, Train Schedules & Station Services
+// ==========================================
+
+model Station {
+  id            String   @id @default(cuid())
+  code          String   @unique // e.g. "SEL", "DJN", "GNG"
+  name          String   @unique // e.g. "서울", "대전", "강릉"
+  region        String   // e.g. "수도권", "충청권", "강원권", "경상권", "전라권"
+  lineName      String   // e.g. "경부선", "강릉선", "호남선"
+  isMajor       Boolean  @default(true)
+  displayOrder  Int      @default(0)
+
+  guide         StationGuide?
+  parking       StationParking?
+  airportBuses  AirportBusRoute[]
+}
+
+model TrainSchedule {
+  id           String   @id @default(cuid())
+  trainType    String   // "KTX" | "KTX-이음" | "ITX-새마을" | "무궁화호"
+  trainNo      String   // e.g. "KTX-이음 809"
+  fromStation  String   // e.g. "대전"
+  toStation    String   // e.g. "강릉"
+  departTime   String   // "HH:mm"
+  arriveTime   String   // "HH:mm"
+  durationMin  Int      // e.g. 123
+  durationText String   // e.g. "2시간 3분"
+  price        Int      // adult base fare in KRW
+  seatsLeft    Int      @default(30)
+  badge        String?  // e.g. "M 5% 적립"
+  operatesDaily Boolean @default(true)
+
+  // Live simulation metadata for train-location service
+  currentStation String?
+  nextStation    String?
+  delayMinutes   Int     @default(0)
+  statusText     String  @default("정시 운행")
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([fromStation, toStation, departTime])
+}
+
+model StationGuide {
+  id          String  @id @default(cuid())
+  stationId   String  @unique
+  station     Station @relation(fields: [stationId], references: [id], onDelete: Cascade)
+
+  platforms   Json    // Array of { platformNo, direction, lines, elevatorLocation }
+  lockers     Json    // Array of { location, sizes, feeText, operatingHours }
+  facilities  Json    // Array of { name, category, floor, hours }
+  notice      String?
+}
+
+model StationParking {
+  id               String  @id @default(cuid())
+  stationId        String  @unique
+  station          Station @relation(fields: [stationId], references: [id], onDelete: Cascade)
+
+  lotName          String
+  totalSpaces      Int
+  availableSpaces  Int
+  baseFeeText      String  // e.g. "최초 30분 1,500원 / 추가 10분당 500원"
+  dailyMaxFee      Int
+  ticketDiscountRate Int   @default(30) // percentage
+  ticketDiscountNote String // e.g. "코레일톡 승차권 보유 고객 30% 할인 (1일 최대 10,000원)"
+  operatingHours   String  @default("00:00 ~ 24:00")
+  updatedAt        DateTime @updatedAt
+}
+
+model AirportBusRoute {
+  id              String  @id @default(cuid())
+  stationId       String
+  station         Station @relation(fields: [stationId], references: [id], onDelete: Cascade)
+
+  routeNo         String  // e.g. "6001", "6701"
+  airportName     String  // e.g. "인천국제공항 T1/T2"
+  boardingPoint   String  // e.g. "서울역 환승센터 3번 승강장"
+  intervalMin     String  // e.g. "15~20분"
+  firstBusTime    String  // "04:30"
+  lastBusTime     String  // "20:50"
+  fare            Int     // KRW
+  durationText    String  // e.g. "약 65분"
+}
+
+// ==========================================
+// 3. ko-trip Packages, Tickets & Benefits
+// ==========================================
+
+model TravelPackage {
+  id           String   @id @default(cuid())
+  title        String
+  region       String   // e.g. "강원 강릉시"
+  period       String   // "당일" | "1박2일" | "2박3일" | "3박4일" | "4박이상"
+  purposes     String[] // e.g. ["관광보다 먹방", "힐링·자연"]
+  price        Int
+  provider     String   // e.g. "코레일관광개발"
+  description  String?
+  highlights   String[]
+  thumbnailUrl String?
+  createdAt    DateTime @default(now())
+
+  @@index([region, period])
+}
+
+model Ticket {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  kind        String   // "TRAIN" | "PACKAGE"
+  title       String?  // Package title or train route summary
+  trainNo     String?  // e.g. "KTX-이음 809"
+  departTime  String?  // "09:55"
+  arriveTime  String?  // "11:58"
+  fromStation String?  // e.g. "대전"
+  toStation   String?  // e.g. "강릉"
+  date        String   // "YYYY-MM-DD"
+  price       Int
+  passengers  Int      @default(1)
+  packageId   String?
+  status      String   @default("CONFIRMED") // "CONFIRMED" | "CANCELLED"
+  createdAt   DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model Benefit {
+  id                      String   @id @default(cuid())
+  title                   String
+  subtitle                String
+  category                String   // "PASS" | "COUPON" | "DISCOUNT"
+  discountText            String   // e.g. "최대 40% 할인", "5,000원 할인"
+  requiresPurchaseHistory Boolean  @default(false)
+  validUntil              String   // "YYYY-MM-DD"
+  description             String
+  createdAt               DateTime @default(now())
+
+  claims                  UserBenefitClaim[]
+}
+
+model UserBenefitClaim {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  benefitId String
+  benefit   Benefit  @relation(fields: [benefitId], references: [id], onDelete: Cascade)
+  claimedAt DateTime @default(now())
+
+  @@unique([userId, benefitId])
+}
+
+// ==========================================
+// 4. ko-mate Posts, Matching & 1:1 Chat
+// ==========================================
+
+model MatePost {
+  id               String   @id @default(cuid())
+  authorId         String
+  author           User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  title            String
+  desc             String   @db.Text
+  nickname         String
+  ageGroup         String   // e.g. "20대 후반"
+  gender           String   // "M" | "F" | "ANY"
+  start            String   // "YYYY-MM-DD"
+  end              String   // "YYYY-MM-DD"
+  daysText         String   // e.g. "1박 2일"
+  region           String   // e.g. "강원 강릉시"
+  period           String   // "당일" | "1박2일" | "2박3일" | "3박4일" | "4박이상"
+  people           String   // "2명" | "3~4명" | "단둘이" | "3명 이상"
+  intensity        String   // "여유" | "중간" | "강행군"
+  budget           String   // e.g. "20만원대"
+  purpose          String   // e.g. "관광보다 먹방"
+  mateTypes        String[] // e.g. ["사진 찍는 걸 좋아해요", "계획형(J)"]
+  companionSummary String   // e.g. "20~30대 · 비흡연 · 여유로운 일정 선호"
+  authorTags       String[] // e.g. ["ENFP", "아침형", "한식", "금연"]
+  purposeImages    String[] // e.g. ["/images/gangneung-1.jpg"]
+
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  matches          MateMatch[]
+  chatRooms        ChatRoom[]
+
+  @@index([region, period, people])
+}
+
+model MateMatch {
+  id          String   @id @default(cuid())
+  postId      String
+  post        MatePost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  applicantId String
+  applicant   User     @relation(fields: [applicantId], references: [id], onDelete: Cascade)
+  status      String   @default("MATCHED") // "MATCHED" | "COMPANION_REQUESTED" | "CONFIRMED"
+  createdAt   DateTime @default(now())
+
+  @@unique([postId, applicantId])
+}
+
+model ChatRoom {
+  id          String   @id @default(cuid())
+  postId      String?
+  post        MatePost? @relation(fields: [postId], references: [id], onDelete: SetNull)
+
+  userAId     String   // usually post author
+  userA       User     @relation("ChatUserA", fields: [userAId], references: [id], onDelete: Cascade)
+  userBId     String   // usually applicant
+  userB       User     @relation("ChatUserB", fields: [userBId], references: [id], onDelete: Cascade)
+
+  lastText    String   @default("")
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+
+  messages    ChatMessage[]
+
+  @@unique([postId, userAId, userBId])
+  @@index([userAId, updatedAt])
+  @@index([userBId, updatedAt])
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  roomId    String
+  room      ChatRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  senderId  String?  // null for system messages
+  sender    User?    @relation(fields: [senderId], references: [id], onDelete: SetNull)
+  isSystem  Boolean  @default(false)
+  text      String   @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([roomId, createdAt])
+}
